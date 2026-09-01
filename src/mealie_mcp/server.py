@@ -118,13 +118,13 @@ def _build_recipe_step(item: Any) -> dict[str, Any]:
 
 
 @mcp.tool()
-def get_about() -> dict:
+def get_about() -> dict[str, Any]:
     """Return Mealie server version and basic info. Confirms connectivity."""
     return format_about(_get_client().about())
 
 
 @mcp.tool()
-def whoami() -> dict:
+def whoami() -> dict[str, Any]:
     """Return the user owning the configured API token. Confirms auth works."""
     return format_user(_get_client().whoami())
 
@@ -141,7 +141,7 @@ def list_recipes(
     per_page: int = 20,
     order_by: str = "",
     order_direction: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """List recipes with optional search, sorting, and pagination."""
     data = _get_client().list_recipes(
         search=search or None,
@@ -154,14 +154,14 @@ def list_recipes(
 
 
 @mcp.tool()
-def get_recipe(slug: str) -> dict:
+def get_recipe(slug: str) -> dict[str, Any]:
     """Fetch a full recipe by slug, including ingredients and instructions."""
     slug = validate_slug(slug)
     return format_recipe_full(_get_client().get_recipe(slug))
 
 
 @mcp.tool()
-def create_recipe(name: str) -> dict:
+def create_recipe(name: str) -> dict[str, Any]:
     """Create an empty recipe by name. Returns the new slug."""
     name = validate_non_empty(name, "name")
     slug = _get_client().create_recipe(name)
@@ -169,7 +169,7 @@ def create_recipe(name: str) -> dict:
 
 
 @mcp.tool()
-def create_recipe_from_url(url: str, include_tags: bool = False) -> dict:
+def create_recipe_from_url(url: str, include_tags: bool = False) -> dict[str, Any]:
     """Scrape a recipe from a URL using Mealie's scraper. Returns the new slug."""
     url = validate_url(url)
     slug = _get_client().create_recipe_from_url(url, include_tags=include_tags)
@@ -186,7 +186,7 @@ def update_recipe(
     perform_time: str = "",
     total_time: str = "",
     org_url: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Patch a recipe. Only non-empty fields are sent.
 
     Note: rating is per-user in Mealie 2.x+ and is not exposed here. Set it
@@ -215,7 +215,7 @@ def update_recipe(
 
 
 @mcp.tool()
-def delete_recipe(slug: str) -> dict:
+def delete_recipe(slug: str) -> dict[str, Any]:
     """Delete a recipe by slug. This is permanent."""
     slug = validate_slug(slug)
     _get_client().delete_recipe(slug)
@@ -227,7 +227,7 @@ def set_recipe_rating(
     slug: str,
     rating: float = -1.0,
     is_favorite: int = -1,
-) -> dict:
+) -> dict[str, Any]:
     """Set the calling user's rating and/or favorite flag for a recipe.
 
     rating: 0-5 (decimals allowed). Pass -1 to leave unchanged.
@@ -243,7 +243,7 @@ def set_recipe_rating(
 
 
 @mcp.tool()
-def set_recipe_ingredients(slug: str, ingredients_json: str) -> dict:
+def set_recipe_ingredients(slug: str, ingredients_json: str) -> dict[str, Any]:
     """Replace a recipe's ingredient list with the given lines.
 
     `ingredients_json` is a JSON array of strings, one per ingredient
@@ -264,7 +264,7 @@ def set_recipe_ingredients(slug: str, ingredients_json: str) -> dict:
 
 
 @mcp.tool()
-def set_recipe_instructions(slug: str, instructions_json: str) -> dict:
+def set_recipe_instructions(slug: str, instructions_json: str) -> dict[str, Any]:
     """Replace a recipe's instruction steps with the given lines.
 
     `instructions_json` is a JSON array. Each element is either:
@@ -290,7 +290,7 @@ def set_recipe_instructions(slug: str, instructions_json: str) -> dict:
 
 
 @mcp.tool()
-def set_recipe_notes(slug: str, notes_json: str) -> dict:
+def set_recipe_notes(slug: str, notes_json: str) -> dict[str, Any]:
     """Replace a recipe's notes with the given JSON array.
 
     `notes_json` is a JSON array of `{title, text}` objects. `title`
@@ -350,7 +350,7 @@ def _parse_and_bind(
 
 
 @mcp.tool()
-def parse_recipe_ingredients(slug: str, min_confidence: float = 0.5) -> dict:
+def parse_recipe_ingredients(slug: str, min_confidence: float = 0.5) -> dict[str, Any]:
     """Re-parse a recipe's free-text ingredients and bind to food/unit IDs.
 
     Reads the recipe's current ingredients, runs each line through
@@ -384,7 +384,7 @@ def parse_recipe_ingredients(slug: str, min_confidence: float = 0.5) -> dict:
 @mcp.tool()
 def set_recipe_ingredients_parsed(
     slug: str, ingredients_json: str, min_confidence: float = 0.5
-) -> dict:
+) -> dict[str, Any]:
     """Like set_recipe_ingredients, but parses each line and binds food/unit IDs.
 
     `ingredients_json` is a JSON array of strings. Each is run through
@@ -415,7 +415,7 @@ def set_recipe_ingredients_parsed(
 
 
 @mcp.tool()
-def list_cookbooks(page: int = 1, per_page: int = 50) -> dict:
+def list_cookbooks(page: int = 1, per_page: int = 50) -> dict[str, Any]:
     """List cookbooks (saved recipe filters) for the current household."""
     data = _get_client().list_cookbooks(
         page=validate_page(page),
@@ -425,7 +425,7 @@ def list_cookbooks(page: int = 1, per_page: int = 50) -> dict:
 
 
 @mcp.tool()
-def get_cookbook(cookbook_id: str) -> dict:
+def get_cookbook(cookbook_id: str) -> dict[str, Any]:
     """Fetch a cookbook by UUID."""
     cookbook_id = validate_uuid(cookbook_id, "cookbook_id")
     return format_cookbook(_get_client().get_cookbook(cookbook_id))
@@ -437,7 +437,7 @@ def create_cookbook(
     description: str = "",
     query_filter_string: str = "",
     public: bool = False,
-) -> dict:
+) -> dict[str, Any]:
     """Create a cookbook. `query_filter_string` is the Mealie filter DSL."""
     name = validate_non_empty(name, "name")
     body: dict[str, Any] = {"name": name, "public": public}
@@ -455,7 +455,7 @@ def update_cookbook(
     description: str = "",
     query_filter_string: str = "",
     public: int = -1,
-) -> dict:
+) -> dict[str, Any]:
     """Patch a cookbook. Use public=1 to make public, public=0 to unpublish."""
     cookbook_id = validate_uuid(cookbook_id, "cookbook_id")
     patch: dict[str, Any] = {}
@@ -473,7 +473,7 @@ def update_cookbook(
 
 
 @mcp.tool()
-def delete_cookbook(cookbook_id: str) -> dict:
+def delete_cookbook(cookbook_id: str) -> dict[str, Any]:
     """Delete a cookbook by UUID."""
     cookbook_id = validate_uuid(cookbook_id, "cookbook_id")
     _get_client().delete_cookbook(cookbook_id)
@@ -491,7 +491,7 @@ def list_mealplans(
     end_date: str = "",
     page: int = 1,
     per_page: int = 50,
-) -> dict:
+) -> dict[str, Any]:
     """List meal-plan entries, optionally bounded by start_date/end_date."""
     sd = validate_iso_date(start_date) if start_date else None
     ed = validate_iso_date(end_date) if end_date else None
@@ -505,7 +505,7 @@ def list_mealplans(
 
 
 @mcp.tool()
-def get_mealplan(mealplan_id: int) -> dict:
+def get_mealplan(mealplan_id: int) -> dict[str, Any]:
     """Fetch a meal-plan entry by numeric id."""
     return format_mealplan(_get_client().get_mealplan(mealplan_id))
 
@@ -517,7 +517,7 @@ def create_mealplan(
     title: str = "",
     text: str = "",
     recipe_id: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Create a meal-plan entry.
 
     Supply either `recipe_id` (UUID) for a recipe entry, or `title`/`text`
@@ -546,7 +546,7 @@ def update_mealplan(
     title: str = "",
     text: str = "",
     recipe_id: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Patch a meal-plan entry. Only non-empty fields are sent."""
     patch: dict[str, Any] = {}
     if date:
@@ -565,7 +565,7 @@ def update_mealplan(
 
 
 @mcp.tool()
-def delete_mealplan(mealplan_id: int) -> dict:
+def delete_mealplan(mealplan_id: int) -> dict[str, Any]:
     """Delete a meal-plan entry by id."""
     _get_client().delete_mealplan(mealplan_id)
     return {"deleted": mealplan_id}
@@ -577,7 +577,7 @@ def delete_mealplan(mealplan_id: int) -> dict:
 
 
 @mcp.tool()
-def list_mealplan_rules(page: int = 1, per_page: int = 50) -> dict:
+def list_mealplan_rules(page: int = 1, per_page: int = 50) -> dict[str, Any]:
     """List meal-plan rules used by the random-meal generator."""
     data = _get_client().list_mealplan_rules(
         page=validate_page(page),
@@ -587,7 +587,7 @@ def list_mealplan_rules(page: int = 1, per_page: int = 50) -> dict:
 
 
 @mcp.tool()
-def get_mealplan_rule(rule_id: str) -> dict:
+def get_mealplan_rule(rule_id: str) -> dict[str, Any]:
     """Fetch a meal-plan rule by UUID."""
     rule_id = validate_uuid(rule_id, "rule_id")
     return format_mealplan_rule(_get_client().get_mealplan_rule(rule_id))
@@ -598,7 +598,7 @@ def create_mealplan_rule(
     day: str = "unset",
     entry_type: str = "dinner",
     query_filter_string: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Create a meal-plan rule.
 
     `day` is monday..sunday or "unset" (any day).
@@ -619,7 +619,7 @@ def update_mealplan_rule(
     day: str = "",
     entry_type: str = "",
     query_filter_string: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Patch a meal-plan rule."""
     rule_id = validate_uuid(rule_id, "rule_id")
     patch: dict[str, Any] = {}
@@ -635,7 +635,7 @@ def update_mealplan_rule(
 
 
 @mcp.tool()
-def delete_mealplan_rule(rule_id: str) -> dict:
+def delete_mealplan_rule(rule_id: str) -> dict[str, Any]:
     """Delete a meal-plan rule by UUID."""
     rule_id = validate_uuid(rule_id, "rule_id")
     _get_client().delete_mealplan_rule(rule_id)
@@ -648,7 +648,7 @@ def delete_mealplan_rule(rule_id: str) -> dict:
 
 
 @mcp.tool()
-def list_shopping_lists(page: int = 1, per_page: int = 50) -> dict:
+def list_shopping_lists(page: int = 1, per_page: int = 50) -> dict[str, Any]:
     """List shopping lists for the current household."""
     data = _get_client().list_shopping_lists(
         page=validate_page(page),
@@ -658,21 +658,21 @@ def list_shopping_lists(page: int = 1, per_page: int = 50) -> dict:
 
 
 @mcp.tool()
-def get_shopping_list(list_id: str) -> dict:
+def get_shopping_list(list_id: str) -> dict[str, Any]:
     """Fetch a shopping list by UUID, including its items."""
     list_id = validate_uuid(list_id, "list_id")
     return format_shopping_list(_get_client().get_shopping_list(list_id))
 
 
 @mcp.tool()
-def create_shopping_list(name: str) -> dict:
+def create_shopping_list(name: str) -> dict[str, Any]:
     """Create a shopping list with the given name."""
     name = validate_non_empty(name, "name")
     return format_shopping_list(_get_client().create_shopping_list({"name": name}))
 
 
 @mcp.tool()
-def update_shopping_list(list_id: str, name: str = "") -> dict:
+def update_shopping_list(list_id: str, name: str = "") -> dict[str, Any]:
     """Patch a shopping list. Currently supports renaming."""
     list_id = validate_uuid(list_id, "list_id")
     patch: dict[str, Any] = {}
@@ -684,7 +684,7 @@ def update_shopping_list(list_id: str, name: str = "") -> dict:
 
 
 @mcp.tool()
-def delete_shopping_list(list_id: str) -> dict:
+def delete_shopping_list(list_id: str) -> dict[str, Any]:
     """Delete a shopping list by UUID."""
     list_id = validate_uuid(list_id, "list_id")
     _get_client().delete_shopping_list(list_id)
@@ -692,7 +692,9 @@ def delete_shopping_list(list_id: str) -> dict:
 
 
 @mcp.tool()
-def add_recipe_to_shopping_list(list_id: str, recipe_id: str, scale: int = 1) -> dict:
+def add_recipe_to_shopping_list(
+    list_id: str, recipe_id: str, scale: int = 1
+) -> dict[str, Any]:
     """Add a recipe's ingredients to a shopping list. `scale` multiplies amounts."""
     list_id = validate_uuid(list_id, "list_id")
     recipe_id = validate_uuid(recipe_id, "recipe_id")
@@ -703,7 +705,7 @@ def add_recipe_to_shopping_list(list_id: str, recipe_id: str, scale: int = 1) ->
 
 
 @mcp.tool()
-def remove_recipe_from_shopping_list(list_id: str, recipe_id: str) -> dict:
+def remove_recipe_from_shopping_list(list_id: str, recipe_id: str) -> dict[str, Any]:
     """Remove a recipe's ingredients from a shopping list."""
     list_id = validate_uuid(list_id, "list_id")
     recipe_id = validate_uuid(recipe_id, "recipe_id")
@@ -717,7 +719,9 @@ def remove_recipe_from_shopping_list(list_id: str, recipe_id: str) -> dict:
 
 
 @mcp.tool()
-def list_shopping_items(list_id: str = "", page: int = 1, per_page: int = 100) -> dict:
+def list_shopping_items(
+    list_id: str = "", page: int = 1, per_page: int = 100
+) -> dict[str, Any]:
     """List shopping items, optionally filtered to one shopping list."""
     lid = validate_uuid(list_id, "list_id") if list_id else None
     data = _get_client().list_shopping_items(
@@ -729,7 +733,7 @@ def list_shopping_items(list_id: str = "", page: int = 1, per_page: int = 100) -
 
 
 @mcp.tool()
-def get_shopping_item(item_id: str) -> dict:
+def get_shopping_item(item_id: str) -> dict[str, Any]:
     """Fetch a shopping item by UUID."""
     item_id = validate_uuid(item_id, "item_id")
     return format_shopping_item(_get_client().get_shopping_item(item_id))
@@ -804,7 +808,7 @@ def update_shopping_item(
     food_id: str = "",
     unit_id: str = "",
     label_id: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Patch a shopping item. checked: 0=unchecked, 1=checked, -1=leave."""
     item_id = validate_uuid(item_id, "item_id")
     patch: dict[str, Any] = {}
@@ -828,7 +832,7 @@ def update_shopping_item(
 
 
 @mcp.tool()
-def delete_shopping_item(item_id: str) -> dict:
+def delete_shopping_item(item_id: str) -> dict[str, Any]:
     """Delete a shopping item by UUID."""
     item_id = validate_uuid(item_id, "item_id")
     _get_client().delete_shopping_item(item_id)
@@ -841,7 +845,7 @@ def delete_shopping_item(item_id: str) -> dict:
 
 
 @mcp.tool()
-def parse_ingredient(text: str, parser: str = "nlp") -> dict:
+def parse_ingredient(text: str, parser: str = "nlp") -> dict[str, Any]:
     """Parse a single ingredient string into structured quantity/unit/food.
 
     `parser` is "nlp" (default, CRF model) or "brute" (regex fallback).
@@ -870,7 +874,7 @@ def parse_ingredients(ingredients_json: str, parser: str = "nlp") -> list[dict]:
 
 
 @mcp.tool()
-def list_categories(page: int = 1, per_page: int = 100) -> dict:
+def list_categories(page: int = 1, per_page: int = 100) -> dict[str, Any]:
     """List recipe categories."""
     data = _get_client().list_categories(
         page=validate_page(page),
@@ -880,21 +884,21 @@ def list_categories(page: int = 1, per_page: int = 100) -> dict:
 
 
 @mcp.tool()
-def get_category(category_id: str) -> dict:
+def get_category(category_id: str) -> dict[str, Any]:
     """Fetch a category by UUID."""
     category_id = validate_uuid(category_id, "category_id")
     return format_taxonomy_item(_get_client().get_category(category_id))
 
 
 @mcp.tool()
-def create_category(name: str) -> dict:
+def create_category(name: str) -> dict[str, Any]:
     """Create a category."""
     name = validate_non_empty(name, "name")
     return format_taxonomy_item(_get_client().create_category({"name": name}))
 
 
 @mcp.tool()
-def update_category(category_id: str, name: str) -> dict:
+def update_category(category_id: str, name: str) -> dict[str, Any]:
     """Rename a category by UUID."""
     category_id = validate_uuid(category_id, "category_id")
     name = validate_non_empty(name, "name")
@@ -904,7 +908,7 @@ def update_category(category_id: str, name: str) -> dict:
 
 
 @mcp.tool()
-def delete_category(category_id: str) -> dict:
+def delete_category(category_id: str) -> dict[str, Any]:
     """Delete a category by UUID."""
     category_id = validate_uuid(category_id, "category_id")
     _get_client().delete_category(category_id)
@@ -917,7 +921,7 @@ def delete_category(category_id: str) -> dict:
 
 
 @mcp.tool()
-def list_tags(page: int = 1, per_page: int = 100) -> dict:
+def list_tags(page: int = 1, per_page: int = 100) -> dict[str, Any]:
     """List recipe tags."""
     data = _get_client().list_tags(
         page=validate_page(page),
@@ -927,21 +931,21 @@ def list_tags(page: int = 1, per_page: int = 100) -> dict:
 
 
 @mcp.tool()
-def get_tag(tag_id: str) -> dict:
+def get_tag(tag_id: str) -> dict[str, Any]:
     """Fetch a tag by UUID."""
     tag_id = validate_uuid(tag_id, "tag_id")
     return format_taxonomy_item(_get_client().get_tag(tag_id))
 
 
 @mcp.tool()
-def create_tag(name: str) -> dict:
+def create_tag(name: str) -> dict[str, Any]:
     """Create a tag."""
     name = validate_non_empty(name, "name")
     return format_taxonomy_item(_get_client().create_tag({"name": name}))
 
 
 @mcp.tool()
-def update_tag(tag_id: str, name: str) -> dict:
+def update_tag(tag_id: str, name: str) -> dict[str, Any]:
     """Rename a tag by UUID."""
     tag_id = validate_uuid(tag_id, "tag_id")
     name = validate_non_empty(name, "name")
@@ -949,7 +953,7 @@ def update_tag(tag_id: str, name: str) -> dict:
 
 
 @mcp.tool()
-def delete_tag(tag_id: str) -> dict:
+def delete_tag(tag_id: str) -> dict[str, Any]:
     """Delete a tag by UUID."""
     tag_id = validate_uuid(tag_id, "tag_id")
     _get_client().delete_tag(tag_id)
@@ -962,7 +966,7 @@ def delete_tag(tag_id: str) -> dict:
 
 
 @mcp.tool()
-def list_tools(page: int = 1, per_page: int = 100) -> dict:
+def list_tools(page: int = 1, per_page: int = 100) -> dict[str, Any]:
     """List kitchen tools."""
     data = _get_client().list_tools(
         page=validate_page(page),
@@ -972,21 +976,21 @@ def list_tools(page: int = 1, per_page: int = 100) -> dict:
 
 
 @mcp.tool()
-def get_tool(tool_id: str) -> dict:
+def get_tool(tool_id: str) -> dict[str, Any]:
     """Fetch a kitchen tool by UUID."""
     tool_id = validate_uuid(tool_id, "tool_id")
     return format_taxonomy_item(_get_client().get_tool(tool_id))
 
 
 @mcp.tool()
-def create_tool(name: str) -> dict:
+def create_tool(name: str) -> dict[str, Any]:
     """Create a kitchen tool."""
     name = validate_non_empty(name, "name")
     return format_taxonomy_item(_get_client().create_tool({"name": name}))
 
 
 @mcp.tool()
-def update_tool(tool_id: str, name: str) -> dict:
+def update_tool(tool_id: str, name: str) -> dict[str, Any]:
     """Rename a kitchen tool by UUID."""
     tool_id = validate_uuid(tool_id, "tool_id")
     name = validate_non_empty(name, "name")
@@ -994,7 +998,7 @@ def update_tool(tool_id: str, name: str) -> dict:
 
 
 @mcp.tool()
-def delete_tool(tool_id: str) -> dict:
+def delete_tool(tool_id: str) -> dict[str, Any]:
     """Delete a kitchen tool by UUID."""
     tool_id = validate_uuid(tool_id, "tool_id")
     _get_client().delete_tool(tool_id)
@@ -1007,7 +1011,7 @@ def delete_tool(tool_id: str) -> dict:
 
 
 @mcp.tool()
-def list_foods(page: int = 1, per_page: int = 100) -> dict:
+def list_foods(page: int = 1, per_page: int = 100) -> dict[str, Any]:
     """List ingredient foods."""
     data = _get_client().list_foods(
         page=validate_page(page),
@@ -1017,7 +1021,7 @@ def list_foods(page: int = 1, per_page: int = 100) -> dict:
 
 
 @mcp.tool()
-def get_food(food_id: str) -> dict:
+def get_food(food_id: str) -> dict[str, Any]:
     """Fetch a food by UUID."""
     food_id = validate_uuid(food_id, "food_id")
     return format_food(_get_client().get_food(food_id))
@@ -1029,7 +1033,7 @@ def create_food(
     plural_name: str = "",
     description: str = "",
     label_id: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Create a food (ingredient)."""
     name = validate_non_empty(name, "name")
     body: dict[str, Any] = {"name": name}
@@ -1049,7 +1053,7 @@ def update_food(
     plural_name: str = "",
     description: str = "",
     label_id: str = "",
-) -> dict:
+) -> dict[str, Any]:
     """Patch a food."""
     food_id = validate_uuid(food_id, "food_id")
     patch: dict[str, Any] = {}
@@ -1067,7 +1071,7 @@ def update_food(
 
 
 @mcp.tool()
-def delete_food(food_id: str) -> dict:
+def delete_food(food_id: str) -> dict[str, Any]:
     """Delete a food by UUID."""
     food_id = validate_uuid(food_id, "food_id")
     _get_client().delete_food(food_id)
@@ -1080,7 +1084,7 @@ def delete_food(food_id: str) -> dict:
 
 
 @mcp.tool()
-def list_units(page: int = 1, per_page: int = 100) -> dict:
+def list_units(page: int = 1, per_page: int = 100) -> dict[str, Any]:
     """List units of measure."""
     data = _get_client().list_units(
         page=validate_page(page),
@@ -1090,7 +1094,7 @@ def list_units(page: int = 1, per_page: int = 100) -> dict:
 
 
 @mcp.tool()
-def get_unit(unit_id: str) -> dict:
+def get_unit(unit_id: str) -> dict[str, Any]:
     """Fetch a unit by UUID."""
     unit_id = validate_uuid(unit_id, "unit_id")
     return format_unit(_get_client().get_unit(unit_id))
@@ -1105,7 +1109,7 @@ def create_unit(
     description: str = "",
     fraction: int = -1,
     use_abbreviation: int = -1,
-) -> dict:
+) -> dict[str, Any]:
     """Create a unit of measure. fraction/use_abbreviation: 0=false, 1=true."""
     name = validate_non_empty(name, "name")
     body: dict[str, Any] = {"name": name}
@@ -1134,7 +1138,7 @@ def update_unit(
     description: str = "",
     fraction: int = -1,
     use_abbreviation: int = -1,
-) -> dict:
+) -> dict[str, Any]:
     """Patch a unit."""
     unit_id = validate_uuid(unit_id, "unit_id")
     patch: dict[str, Any] = {}
@@ -1158,7 +1162,7 @@ def update_unit(
 
 
 @mcp.tool()
-def delete_unit(unit_id: str) -> dict:
+def delete_unit(unit_id: str) -> dict[str, Any]:
     """Delete a unit by UUID."""
     unit_id = validate_uuid(unit_id, "unit_id")
     _get_client().delete_unit(unit_id)
@@ -1171,7 +1175,7 @@ def delete_unit(unit_id: str) -> dict:
 
 
 @mcp.tool()
-def list_labels(page: int = 1, per_page: int = 100) -> dict:
+def list_labels(page: int = 1, per_page: int = 100) -> dict[str, Any]:
     """List multi-purpose labels (used by foods, shopping items, etc.)."""
     data = _get_client().list_labels(
         page=validate_page(page),
@@ -1181,14 +1185,14 @@ def list_labels(page: int = 1, per_page: int = 100) -> dict:
 
 
 @mcp.tool()
-def get_label(label_id: str) -> dict:
+def get_label(label_id: str) -> dict[str, Any]:
     """Fetch a label by UUID."""
     label_id = validate_uuid(label_id, "label_id")
     return format_label(_get_client().get_label(label_id))
 
 
 @mcp.tool()
-def create_label(name: str, color: str = "") -> dict:
+def create_label(name: str, color: str = "") -> dict[str, Any]:
     """Create a label. `color` is a CSS hex string like '#3f51b5'."""
     name = validate_non_empty(name, "name")
     body: dict[str, Any] = {"name": name}
@@ -1198,7 +1202,7 @@ def create_label(name: str, color: str = "") -> dict:
 
 
 @mcp.tool()
-def update_label(label_id: str, name: str = "", color: str = "") -> dict:
+def update_label(label_id: str, name: str = "", color: str = "") -> dict[str, Any]:
     """Patch a label."""
     label_id = validate_uuid(label_id, "label_id")
     patch: dict[str, Any] = {}
@@ -1212,7 +1216,7 @@ def update_label(label_id: str, name: str = "", color: str = "") -> dict:
 
 
 @mcp.tool()
-def delete_label(label_id: str) -> dict:
+def delete_label(label_id: str) -> dict[str, Any]:
     """Delete a label by UUID."""
     label_id = validate_uuid(label_id, "label_id")
     _get_client().delete_label(label_id)
