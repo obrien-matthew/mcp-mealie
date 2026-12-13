@@ -78,6 +78,7 @@ claude mcp add mealie \
 | `parse_recipe_ingredients`        | Re-parse the recipe's existing free-text ingredients in place         |
 | `set_recipe_instructions`         | Replace step list (JSON array of lines)                               |
 | `set_recipe_notes`                | Replace notes (JSON array of {title,text})                            |
+| `set_recipe_organizers`           | Add categories / tags by name (creates missing, keeps existing)       |
 | `set_recipe_rating`               | Per-user rating / favorite                                            |
 | `delete_recipe`                   | Delete by slug                                                        |
 
