@@ -7,12 +7,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from mealie_mcp.client import MealieError
 from mealie_mcp.server import (
     get_server_version,
     mcp,
     set_recipe_ingredients,
     set_recipe_instructions,
     set_recipe_notes,
+    set_recipe_organizers,
 )
 
 
@@ -47,6 +49,7 @@ class TestRegisteredTools:
         "set_recipe_ingredients_parsed",
         "set_recipe_instructions",
         "set_recipe_notes",
+        "set_recipe_organizers",
         "parse_recipe_ingredients",
         # cookbooks
         "list_cookbooks",
@@ -264,3 +267,117 @@ class TestSetRecipeNotes:
         with pytest.raises(ValueError, match="with at least 'text'"):
             set_recipe_notes("soup", json.dumps([{"title": "T"}]))
         mock_client.update_recipe.assert_not_called()
+
+
+def _page(items, total_pages=1):
+    return {"items": items, "total_pages": total_pages}
+
+
+@pytest.fixture
+def organizer_client(mock_client):
+    """mock_client preloaded with a recipe and existing categories/tags."""
+    mock_client.get_recipe.return_value = {
+        "slug": "soup",
+        "groupId": "g-1",
+        "recipeCategory": [{"id": "c-dinner", "name": "Dinner", "slug": "dinner"}],
+        "tags": [{"id": "t-quick", "name": "Quick", "slug": "quick", "groupId": "g-1"}],
+    }
+    mock_client.list_categories.return_value = _page(
+        [
+            {"id": "c-dinner", "name": "Dinner", "slug": "dinner"},
+            {"id": "c-soup", "name": "Soup", "slug": "soup"},
+        ]
+    )
+    mock_client.list_tags.return_value = _page(
+        [{"id": "t-quick", "name": "Quick", "slug": "quick"}]
+    )
+    mock_client.create_category.side_effect = lambda body: {
+        "id": f"c-new-{body['name']}",
+        "name": body["name"],
+        "slug": body["name"].lower(),
+    }
+    mock_client.create_tag.side_effect = lambda body: {
+        "id": f"t-new-{body['name']}",
+        "name": body["name"],
+        "slug": body["name"].lower(),
+    }
+    return mock_client
+
+
+class TestSetRecipeOrganizers:
+    def test_merges_existing_and_matches_case_insensitively(self, organizer_client):
+        out = set_recipe_organizers("soup", categories=["soup"], tags=["QUICK"])
+        _, patch_arg = organizer_client.update_recipe.call_args.args
+        assert patch_arg == {
+            "recipeCategory": [
+                {"id": "c-dinner", "name": "Dinner", "slug": "dinner"},
+                {"id": "c-soup", "name": "Soup", "slug": "soup"},
+            ],
+            # Already present by id: not duplicated.
+            "tags": [{"id": "t-quick", "name": "Quick", "slug": "quick"}],
+        }
+        organizer_client.create_category.assert_not_called()
+        organizer_client.create_tag.assert_not_called()
+        assert out["created_organizers"] == {"categories": [], "tags": []}
+
+    def test_creates_missing_organizers(self, organizer_client):
+        out = set_recipe_organizers("soup", categories=["Vegan"], tags=["Spicy"])
+        organizer_client.create_category.assert_called_once_with({"name": "Vegan"})
+        organizer_client.create_tag.assert_called_once_with({"name": "Spicy"})
+        _, patch_arg = organizer_client.update_recipe.call_args.args
+        assert patch_arg["recipeCategory"][-1] == {
+            "id": "c-new-Vegan",
+            "name": "Vegan",
+            "slug": "vegan",
+        }
+        assert patch_arg["tags"] == [
+            {"id": "t-quick", "name": "Quick", "slug": "quick"},
+            {"id": "t-new-Spicy", "name": "Spicy", "slug": "spicy"},
+        ]
+        assert out["created_organizers"] == {
+            "categories": ["Vegan"],
+            "tags": ["Spicy"],
+        }
+
+    def test_dedupes_input_names(self, organizer_client):
+        set_recipe_organizers("soup", tags=["Spicy", " spicy ", ""])
+        organizer_client.create_tag.assert_called_once_with({"name": "Spicy"})
+
+    def test_tags_only_keeps_existing_categories(self, organizer_client):
+        set_recipe_organizers("soup", tags=["Quick"])
+        organizer_client.list_categories.assert_not_called()
+        _, patch_arg = organizer_client.update_recipe.call_args.args
+        assert patch_arg["recipeCategory"] == [
+            {"id": "c-dinner", "name": "Dinner", "slug": "dinner"}
+        ]
+
+    def test_walks_all_pages(self, organizer_client):
+        organizer_client.list_tags.side_effect = [
+            _page([{"id": "t-a", "name": "A", "slug": "a"}], total_pages=2),
+            _page([{"id": "t-b", "name": "B", "slug": "b"}], total_pages=2),
+        ]
+        set_recipe_organizers("soup", tags=["B"])
+        assert organizer_client.list_tags.call_count == 2
+        organizer_client.create_tag.assert_not_called()
+
+    def test_retries_with_group_id_on_500(self, organizer_client):
+        organizer_client.update_recipe.side_effect = [
+            MealieError("update_recipe(soup) failed (500): group_id", 500),
+            {"slug": "soup", "name": "Soup"},
+        ]
+        set_recipe_organizers("soup", tags=["Spicy"])
+        assert organizer_client.update_recipe.call_count == 2
+        _, retry_patch = organizer_client.update_recipe.call_args.args
+        assert all(t["groupId"] == "g-1" for t in retry_patch["tags"])
+
+    def test_other_errors_propagate(self, organizer_client):
+        organizer_client.update_recipe.side_effect = MealieError("boom", 422)
+        with pytest.raises(MealieError):
+            set_recipe_organizers("soup", tags=["Spicy"])
+        assert organizer_client.update_recipe.call_count == 1
+
+    def test_rejects_empty(self, organizer_client):
+        with pytest.raises(ValueError, match="no categories or tags"):
+            set_recipe_organizers("soup", categories=[], tags=["  "])
+        organizer_client.get_recipe.assert_not_called()
+        organizer_client.update_recipe.assert_not_called()

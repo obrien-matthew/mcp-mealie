@@ -15,7 +15,7 @@ from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
-from .client import MealieClient
+from .client import MealieClient, MealieError
 from .formatting import (
     format_about,
     format_cookbook,
@@ -312,6 +312,134 @@ def set_recipe_notes(slug: str, notes_json: str) -> dict[str, Any]:
             note["title"] = str(n["title"])
         notes.append(note)
     return format_recipe_full(_get_client().update_recipe(slug, {"notes": notes}))
+
+
+def _clean_organizer_names(names: list[str] | None, field: str) -> list[str]:
+    """Strip, drop blanks, and de-duplicate (case-insensitive, order kept)."""
+    if names is None:
+        return []
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise ValueError(f"{field} must be a list of strings.")
+    seen: set[str] = set()
+    out: list[str] = []
+    for raw in names:
+        name = raw.strip()
+        if name and name.lower() not in seen:
+            seen.add(name.lower())
+            out.append(name)
+    return out
+
+
+def _list_all_organizers(client: MealieClient, kind: str) -> list[dict[str, Any]]:
+    """Fetch every category or tag, walking all pages."""
+    lister = client.list_categories if kind == "categories" else client.list_tags
+    items: list[dict[str, Any]] = []
+    page = 1
+    while True:
+        data = lister(page=page, per_page=100) or {}
+        items.extend(data.get("items") or [])
+        total_pages = data.get("total_pages") or 1
+        if page >= total_pages:
+            return items
+        page += 1
+
+
+def _organizer_ref(item: dict[str, Any]) -> dict[str, Any]:
+    return {"id": item.get("id"), "name": item.get("name"), "slug": item.get("slug")}
+
+
+def _resolve_organizers(
+    client: MealieClient, kind: str, names: list[str]
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Map names to {id, name, slug}, creating missing ones.
+
+    Matches existing records case-insensitively on name or slug. Returns
+    (refs, created_names).
+    """
+    if not names:
+        return [], []
+    index: dict[str, dict[str, Any]] = {}
+    for item in _list_all_organizers(client, kind):
+        for key in (item.get("name"), item.get("slug")):
+            if key:
+                index.setdefault(str(key).lower(), item)
+    creator = client.create_category if kind == "categories" else client.create_tag
+    refs: list[dict[str, Any]] = []
+    created: list[str] = []
+    for name in names:
+        match = index.get(name.lower())
+        if match is None:
+            match = creator({"name": name})
+            created.append(name)
+            index[name.lower()] = match
+        refs.append(_organizer_ref(match))
+    return refs, created
+
+
+def _merge_organizers(
+    existing: list[dict[str, Any]], additions: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Keep every existing entry, append additions not already present by id."""
+    merged = [_organizer_ref(e) for e in existing]
+    seen = {e["id"] for e in merged if e.get("id")}
+    for ref in additions:
+        if ref.get("id") not in seen:
+            merged.append(ref)
+            seen.add(ref.get("id"))
+    return merged
+
+
+@mcp.tool()
+def set_recipe_organizers(
+    slug: str,
+    categories: list[str] | None = None,
+    tags: list[str] | None = None,
+) -> dict[str, Any]:
+    """Add categories and/or tags to a recipe by name.
+
+    Each name is matched (case-insensitive, on name or slug) against the
+    existing categories / tags; missing ones are created. The new entries
+    are merged with what the recipe already has: nothing is removed.
+
+    Returns the updated recipe plus `created_organizers`, listing any
+    category / tag names that did not exist before this call.
+    """
+    slug = validate_slug(slug)
+    category_names = _clean_organizer_names(categories, "categories")
+    tag_names = _clean_organizer_names(tags, "tags")
+    if not category_names and not tag_names:
+        raise ValueError("set_recipe_organizers called with no categories or tags.")
+
+    client = _get_client()
+    recipe = client.get_recipe(slug)
+    category_refs, created_categories = _resolve_organizers(
+        client, "categories", category_names
+    )
+    tag_refs, created_tags = _resolve_organizers(client, "tags", tag_names)
+
+    patch: dict[str, Any] = {
+        "recipeCategory": _merge_organizers(
+            recipe.get("recipeCategory") or [], category_refs
+        ),
+        "tags": _merge_organizers(recipe.get("tags") or [], tag_refs),
+    }
+    try:
+        updated = client.update_recipe(slug, patch)
+    except MealieError as exc:
+        # Some Mealie versions 500 on tags without a group_id. Retry once
+        # with the recipe's groupId stamped onto each tag.
+        group_id = recipe.get("groupId")
+        if exc.status_code != 500 or "group_id" not in exc.message or not group_id:
+            raise
+        patch["tags"] = [{**t, "groupId": group_id} for t in patch["tags"]]
+        updated = client.update_recipe(slug, patch)
+
+    result = format_recipe_full(updated)
+    result["created_organizers"] = {
+        "categories": created_categories,
+        "tags": created_tags,
+    }
+    return result
 
 
 def _parse_and_bind(
